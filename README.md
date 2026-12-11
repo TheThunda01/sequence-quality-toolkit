@@ -2,9 +2,7 @@
 
 Sequence Quality Toolkit checks sequence files and summarizes their quality scores before biological analysis. It checks FASTA records (sequences and headers) against a manifest of expected records and separately summarizes FASTQ files, which add a quality score at each position. It leaves reads unchanged. Tests cover file-handling details that can alter a result.
 
-**[Project context: background, purpose, and key themes](docs/project-context.md)**
-
-**[Biology and concepts: reads, quality scores, pairs, and interpretation](docs/biology-and-concepts.md)**
+[Quick start](#quick-start) · [Sample quality report](reports/fastq_synthetic/report.md) · [Example results](#example-results) · [Project context](docs/project-context.md) · [How to read the scores](docs/biology-and-concepts.md)
 
 **Version 0.3.0:** working educational software with a real public yeast RNA-sequencing (RNA-seq) example and deliberately imperfect synthetic fixtures. Python 3.12; standard library only; no network access during QC.
 
