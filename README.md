@@ -1,16 +1,16 @@
 # Sequence Quality Toolkit
 
-Sequence Quality Toolkit checks sequence files and summarizes their quality scores before biological analysis. It checks FASTA records (sequences and headers) against a manifest of expected records and separately summarizes FASTQ files, which add a quality score at each position. It leaves reads unchanged. Tests cover file-handling details that can alter a result.
+The [public example](reports/fastq_public/report.md) contains two `N` symbols in 51,000 positions. Rounding the fraction to four decimal places would hide both. The toolkit reports the count alongside the fraction and shows how many reads contribute at each position.
 
 [Quick start](#quick-start) · [Sample quality report](reports/fastq_synthetic/report.md) · [Example results](#example-results) · [Project context](docs/project-context.md) · [How to read the scores](docs/biology-and-concepts.md)
 
-**Version 0.3.0:** working educational software with a real public yeast RNA-sequencing (RNA-seq) example and deliberately imperfect synthetic fixtures. Python 3.12; standard library only; no network access during QC.
+Version 0.3.0 uses the Python 3.12 standard library. The bundled checks run offline.
 
 ## Why this project
 
-This is a measurement foundation for [From biological measurements to better experiments](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md): establish which sequence records and quality summaries can be inspected before interpreting a biological pattern. File integrity and clear denominators support the portfolio’s later questions about models and observations.
+Which records did a summary include, and what went into its denominator? For FASTA files the toolkit checks sequences and headers against an expected list. For FASTQ files it summarizes the [quality scores](docs/references.md#illumina-quality) supplied at each position. Both checks leave the input unchanged.
 
-File-handling decisions affect sequence summaries. Using a public excerpt and deliberately imperfect synthetic examples, this project shows exactly which inputs each check accepts and how it calculates each metric.
+[Portfolio guide](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md) · [Methods and denominators](docs/fastq-methods.md)
 
 ## What it does
 
@@ -98,9 +98,11 @@ The quick start above verifies the included input lock and writes this analysis 
 | Reads | 1,000 |
 | Read length | 51 symbols for every read |
 | Total symbols | 51,000 |
-| N symbols | 2 |
+| N symbols | 2 / 51,000 ≈ 0.000039 |
 | Mean Phred score, weighted by bases | 37.015059 |
-| Fraction of bases with Phred score ≥30 | 0.944373 |
+| Bases with Phred score ≥ 30 (Q30) | 48,163 / 51,000 ≈ 0.944373 |
+
+The [saved histogram](reports/fastq_public/report.json) gives the number of bases at each score. Add the counts for scores of 30 and above to recover the Q30 numerator. Both fractions use all 51,000 positions.
 
 These values describe only this small prefix. **They do not assess the complete run, measure observed sequencing errors, or establish a biological effect.** The tool uses the archive's organism label without verifying identity or contamination. The provenance guide credits the study publication; this project does not reproduce its differential-expression analysis.
 
@@ -108,7 +110,7 @@ These values describe only this small prefix. **They do not assess the complete 
 
 The toolkit does not trim or filter reads, identify adapters, inspect duplication or overrepresented sequences, calculate mapping quality, assess contamination, or infer function. There is no automatic pass/fail quality threshold. [FastQC, fastp, and MultiQC](docs/fastq-methods.md#relationship-to-established-tools) cover broader tasks and have their own methods and assumptions. This repository is an inspectable subset of QC calculations, not a replacement or a claimed reimplementation of those tools.
 
-Project code and synthetic fixtures use the MIT license. The public sequencing subset retains its [ENA/INSDC data-sharing terms](docs/public-data.md#reuse-and-attribution); it is not relicensed as project code. The initial implementation used AI assistance, as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+Project code and synthetic fixtures use the MIT license. The public sequencing subset retains its [ENA/INSDC data-sharing terms](docs/public-data.md#reuse-and-attribution); it is not relicensed as project code. See the [contribution guidelines](CONTRIBUTING.md) for changes to the examples.
 
 The [practical-use guide](docs/practical-use.md) explains how to transfer and verify an input lock. A lock records the bytes chosen by the operator; it cannot authenticate their source or establish quality. Keep the public yeast prefix and synthetic paired fixtures distinct.
 

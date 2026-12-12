@@ -4,12 +4,14 @@ Dataset label supplied by the caller: First 1000 archived reads of yeast RNA-seq
 
 All samples were explicitly declared Phred+33. No reads were changed or filtered.
 
-| Sample | Reads | Bases | Mean Phred (base weighted) | Q30 fraction | N fraction |
-| --- | ---: | ---: | ---: | ---: | ---: |
-| ERR458493_prefix | 1000 | 51000 | 37.015 | 0.9444 | 0.0000 |
+| Sample | Reads | Bases | Mean Phred | Q30 fraction | N symbols | N fraction |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| ERR458493_prefix | 1,000 | 51,000 | 37.015 | 0.944373 | 2 | 0.000039 |
 
-Q20 and Q30 are descriptive score thresholds, not validated acceptance rules. Quality scores are base-caller estimates; they do not measure alignment quality, contamination, organism identity, or biological function.
+The mean Phred score weights each base equally. Both fractions use all bases in the sample. Q30 counts scores of 30 or higher. The N count includes only the symbol `N`.
 
-Cycle summaries use only reads reaching that cycle. These outputs describe the provided files, not an entire experiment unless those files are complete and appropriately selected.
+Quality scores are estimates from the base caller. A Q30 fraction alone cannot establish sample quality, organism identity or biological function.
 
-Read-level results are in `read_metrics.jsonl`; sample-level values in `samples.csv`; per-cycle summaries in `cycles.csv`; exact length counts in `length_distribution.csv`. Input fingerprints and quality histograms are in `report.json`.
+Each cycle includes only reads that reach that position. The summary describes the supplied files.
+
+[Sample totals](samples.csv) · [Cycles](cycles.csv) · [Read lengths](length_distribution.csv) · [Quality histograms and input fingerprints](report.json) · [Individual reads](read_metrics.jsonl)
