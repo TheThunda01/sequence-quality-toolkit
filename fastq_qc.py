@@ -278,13 +278,22 @@ def csv_safe_value(value: object) -> object:
 def report_markdown(report: dict) -> str:
     lines = ["# FASTQ quality summary", "", f"Dataset label supplied by the caller: {report['dataset_label']}", "",
              "All samples were explicitly declared Phred+33. No reads were changed or filtered.", "",
-             "| Sample | Reads | Bases | Mean Phred (base weighted) | Q30 fraction | N fraction |",
-             "| --- | ---: | ---: | ---: | ---: | ---: |"]
+             "| Sample | Reads | Bases | Mean Phred | Q30 fraction | N symbols | N fraction |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for sample in report["samples"]:
-        lines.append(f"| {sample['sample_id']} | {sample['read_count']} | {sample['total_bases']} | {sample['base_weighted_mean_phred']:.3f} | {sample['q30_fraction']:.4f} | {sample['n_fraction']:.4f} |")
-    lines.extend(["", "Q20 and Q30 are descriptive score thresholds, not validated acceptance rules. Quality scores are base-caller estimates; they do not measure alignment quality, contamination, organism identity, or biological function.", "",
-                  "Cycle summaries use only reads reaching that cycle. These outputs describe the provided files, not an entire experiment unless those files are complete and appropriately selected.", "",
-                  "Read-level results are in `read_metrics.jsonl`; sample-level values in `samples.csv`; per-cycle summaries in `cycles.csv`; exact length counts in `length_distribution.csv`. Input fingerprints and quality histograms are in `report.json`.", ""])
+        # A positive count can round to zero in the six-decimal summary.
+        n_fraction = f"{sample['n_fraction']:.6f}"
+        if sample["n_bases"] and not sample["n_fraction"]:
+            n_fraction = "<0.000001"
+        lines.append(
+            f"| {sample['sample_id']} | {sample['read_count']:,} | {sample['total_bases']:,} | "
+            f"{sample['base_weighted_mean_phred']:.3f} | {sample['q30_fraction']:.6f} | "
+            f"{sample['n_bases']:,} | {n_fraction} |"
+        )
+    lines.extend(["", "The mean Phred score weights each base equally. Both fractions use all bases in the sample. Q30 counts scores of 30 or higher. The N count includes only the symbol `N`.", "",
+                  "Quality scores are estimates from the base caller. A Q30 fraction alone cannot establish sample quality, organism identity or biological function.", "",
+                  "Each cycle includes only reads that reach that position. The summary describes the supplied files.", "",
+                  "[Sample totals](samples.csv) · [Cycles](cycles.csv) · [Read lengths](length_distribution.csv) · [Quality histograms and input fingerprints](report.json) · [Individual reads](read_metrics.jsonl)", ""])
     return "\n".join(lines)
 
 

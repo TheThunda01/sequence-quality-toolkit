@@ -67,6 +67,23 @@ class FastqParserTests(unittest.TestCase):
         self.assertIsNone(fq.read_metrics(fq.FastqRecord("b", "NN", "II"))["gc_fraction"])
 
 
+class FastqReportTests(unittest.TestCase):
+    def test_small_n_counts_remain_visible_in_markdown(self):
+        sample = {
+            "sample_id": "example", "read_count": 1000, "base_weighted_mean_phred": 37.015059,
+            "q30_fraction": 0.944373,
+        }
+        for total, count, display in (
+            (51000, 2, "0.000039"),
+            (3000000, 1, "<0.000001"),
+            (51000, 0, "0.000000"),
+        ):
+            with self.subTest(total=total, count=count):
+                row = dict(sample, total_bases=total, n_bases=count, n_fraction=fq.fraction(count, total))
+                output = fq.report_markdown({"dataset_label": "example", "samples": [row]})
+                self.assertIn(f"| {total:,} | 37.015 | 0.944373 | {count} | {display} |", output)
+
+
 class FastqFileTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()

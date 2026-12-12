@@ -1,6 +1,10 @@
 # Changelog
 
-## Unreleased — October 27, 2026
+## Unreleased
+
+- Show the number of `N` symbols and report fractions to six decimal places in the FASTQ Markdown summary. A positive N count that rounds to zero appears as `<0.000001`. The JSON and CSV outputs retain their existing formats.
+
+### October 27, 2026
 
 - Added optional reproducible SVG/PNG views pairing per-cycle mean quality with contributing-read counts, using saved public and synthetic summaries.
 - Reject mismatched cycle identities, denominators, nonfinite quality values, and inconsistent weighted means before plotting. Core QC remains standard-library-only.
