@@ -174,6 +174,19 @@ class FastqFileTests(unittest.TestCase):
             self.assertEqual(fq.main(["--manifest",str(self.manifest),"--output-dir",str(output)]), 2)
         self.assertFalse(output.exists())
 
+    def test_failed_summary_does_not_remove_the_previous_detail(self):
+        output = self.root / "results"
+        fq.run(self.manifest, output, "first")
+        before = (output / fq.READ_METRICS).read_bytes()
+        # A directory blocking the last table must not cost the previous detail.
+        table = output / "length_distribution.csv"
+        table.unlink()
+        table.mkdir()
+        with self.assertRaises(OSError):
+            fq.run(self.manifest, output, "second", summary_only=True)
+        self.assertEqual((output / fq.READ_METRICS).read_bytes(), before)
+        self.assertEqual(json.loads((output / "report.json").read_text())["dataset_label"], "first")
+
     def test_output_cannot_overwrite_input(self):
         collision = self.root / "report.json"
         collision.write_bytes(self.data)
@@ -196,6 +209,30 @@ class PublicExampleTests(unittest.TestCase):
         self.assertEqual(len(records), 1000)
         self.assertEqual(records[0].read_id, metadata["first_read_id"])
         self.assertEqual(records[-1].read_id, metadata["last_read_id"])
+
+    def test_summary_only_preserves_public_metrics_and_replaces_old_detail(self):
+        root = Path(__file__).resolve().parents[1] / "examples/public"
+        with tempfile.TemporaryDirectory() as temp:
+            output = Path(temp)
+            full = fq.run(root / "samples.csv", output, "public prefix", root / "input-lock.json")
+            csvs = {path.name: path.read_bytes() for path in output.glob("*.csv")}
+            self.assertTrue((output / "read_metrics.jsonl").is_file())
+            with contextlib.redirect_stdout(io.StringIO()):
+                code = fq.main(["--manifest", str(root / "samples.csv"), "--input-lock", str(root / "input-lock.json"),
+                                "--output-dir", str(output), "--dataset-label", "public prefix", "--summary-only"])
+            self.assertEqual(code, 0)
+            summary = json.loads((output / "report.json").read_text())
+            self.assertTrue(summary.pop("summary_only"))
+            self.assertEqual(summary, full)
+            self.assertEqual(csvs, {path.name: path.read_bytes() for path in output.glob("*.csv")})
+            self.assertFalse((output / "read_metrics.jsonl").exists())
+            markdown = (output / "report.md").read_text()
+            self.assertNotIn("read_metrics.jsonl", markdown)
+            self.assertIn("Summary-only run", markdown)
+            self.assertIn("| 2 | 0.000039 |", markdown)
+            fq.run(root / "samples.csv", output, "public prefix", root / "input-lock.json")
+            self.assertIn("[Individual reads](read_metrics.jsonl)", (output / "report.md").read_text())
+            self.assertTrue((output / fq.READ_METRICS).is_file())
 
     def test_retrieval_script_rejects_changed_source(self):
         root = Path(__file__).resolve().parents[1]

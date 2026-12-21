@@ -12,6 +12,10 @@ Which records did a summary include, and what went into its denominator? For FAS
 
 [Portfolio guide](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md) · [Methods and denominators](docs/fastq-methods.md)
 
+![In synthetic sample A, the mean score rises as coverage drops from three reads to one](docs/figures/fastq_synthetic/cycle-context.svg)
+
+In this synthetic example, only one read reaches the final positions in sample A. The higher average score at the end reflects a different set of contributing reads. [Read the figure with its denominators](docs/quality-visualization.md)
+
 ## What it does
 
 ### FASTQ quality summaries
@@ -19,7 +23,7 @@ Which records did a summary include, and what went into its denominator? For FAS
 - Streams plain-text or gzip files, including wrapped sequence and quality lines.
 - Requires an explicit `phred33` declaration (quality characters encode the score plus 33) instead of guessing the quality encoding.
 - Checks headers, separators, DNA symbols, sequence/quality length agreement, and printable quality bounds.
-- Writes per-read metrics as JSON Lines (one structured text object per line) while retaining summary counters in memory.
+- Writes one JSON object per read by default. Use `--summary-only` to keep the tables and input fingerprints without the per-read file.
 - Produces per-sample and per-cycle quality summaries, exact read-length distributions, N/ambiguity counts, and raw-input SHA-256 fingerprints (identifiers calculated from exact file bytes).
 - Validates every sample before replacing reports, so a malformed later file does not replace an earlier valid report set.
 
@@ -46,7 +50,7 @@ Sample IDs and resolved input paths must be unique. The quality-summary command 
 | `samples.csv` | One row per manifest file. |
 | `cycles.csv` | Per-position summaries, using only reads that reach each position. |
 | `length_distribution.csv` | Exact counts of reads at each length. |
-| `read_metrics.jsonl` | One JSON object per read; this can be large for complete runs. |
+| `read_metrics.jsonl` | One JSON object per read. Use `--summary-only` to skip this file. |
 
 ### FASTA and manifest checks
 
@@ -84,6 +88,8 @@ python -m unittest discover -s tests -v
 ```
 
 The analysis examples above and the quick start write fresh results to `my-*` directories, preserving the committed examples under `reports/`. Use a new output directory for another run; existing report files in the chosen directory are replaced after validation.
+
+For a large run, add `--summary-only` to the FASTQ command. You get the same sample statistics, cycle and length tables, and input fingerprints. A successful run removes an older `read_metrics.jsonl` from the chosen output directory.
 
 ## Example results
 

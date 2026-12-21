@@ -35,7 +35,9 @@ One file per row is supported by the quality-summary command. Separate mate file
 | `mean_phred`, `min_phred` | Per-read Q summaries. |
 | `expected_errors_from_qualities` | Per-read sum of implied error probabilities. |
 
-`read_metrics.jsonl` contains one object per read with its sample label. It includes length, GC, canonical/ambiguous/N counts, mean/minimum Q, Q20/Q30 fractions, and expected errors. The full sequences and quality strings are not copied into reports. Fractions and mean scores are rounded to six decimal places; expected-error fields to eight. Aggregates use original integer counts, not rounded read-level values.
+By default, `read_metrics.jsonl` contains one object per read with its sample label. With `--summary-only`, the JSON report includes `"summary_only": true` and the per-read file is omitted. Reusing a report directory removes the old detail file after the new summaries are written. All three CSV tables keep the same fields and counts.
+
+Each read record includes length, GC, canonical/ambiguous/N counts, mean/minimum Q, Q20/Q30 fractions, and expected errors. The full sequences and quality strings are not copied into reports. Fractions and mean scores are rounded to six decimal places; expected-error fields to eight. Aggregates use original integer counts, not rounded read-level values.
 
 `cycles.csv` uses one-based `cycle`; `observed_bases` is the number of reads reaching that position. Its means/fractions use that denominator. `length_distribution.csv` has one row for each observed `(sample_id, length)` pair and its `read_count`.
 
