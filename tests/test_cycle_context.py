@@ -16,7 +16,9 @@ class CycleContextTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
-        self.path = Path(self.temp.name)
+        # macOS places temporary files under the /var symlink. Start with a
+        # real directory so each test adds only the links it intends to check.
+        self.path = Path(self.temp.name).resolve()
         for name in ("report.json", "cycles.csv"):
             shutil.copyfile(ROOT / "reports/fastq_synthetic" / name, self.path / name)
 

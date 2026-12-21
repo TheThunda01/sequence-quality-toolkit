@@ -53,7 +53,6 @@ These terms explain the toolkit's reports and documentation. The two [data dicti
 | CLI, exit status, and CI | Command-line interface, integer completion code, and continuous integration. Check exit status; a CI configuration file alone does not show that a hosted run passed. |
 | ENA, SRA, INSDC, and accession | European Nucleotide Archive, Sequence Read Archive, International Nucleotide Sequence Database Collaboration, and a persistent archive identifier. The run is `ERR458493`; its project is `PRJEB5348`. |
 | API and commit | An application programming interface is a defined software interface; a Git commit identifies a repository revision. |
-| AI | Artificial intelligence, used here only to disclose assistance with implementation and documentation. It does not describe a biological prediction model in this toolkit. |
 | UMI | Unique molecular identifier, a tag used in some protocols to track molecules. Extra UMI header fields are outside this paired-header grammar. |
 | MIT | The project code's software-license name. Public archive data retain their separate attribution and access terms. |
 

@@ -1,14 +1,20 @@
 # Sequence Quality Toolkit
 
-Inspect base quality, read lengths and coverage by position in a FASTQ file. The toolkit also checks FASTA records against a manifest and verifies paired-file names and order. The bundled examples run offline with Python 3.12 and its standard library.
+The [public example](reports/fastq_public/report.md) contains two `N` symbols in 51,000 positions. Rounding the fraction to four decimal places would hide both. The toolkit reports the count alongside the fraction and shows how many reads contribute at each position.
+
+[Quick start](#quick-start) · [Sample quality report](reports/fastq_synthetic/report.md) · [Example results](#example-results) · [Project context](docs/project-context.md) · [How to read the scores](docs/biology-and-concepts.md)
+
+Version 0.3.0 uses the Python 3.12 standard library. The bundled checks run offline.
 
 ## Why this project
+
+Which records did a summary include, and what went into its denominator? For FASTA files the toolkit checks sequences and headers against an expected list. For FASTQ files it summarizes the [quality scores](docs/references.md#illumina-quality) supplied at each position. Both checks leave the input unchanged.
+
+[Portfolio guide](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md) · [Methods and denominators](docs/fastq-methods.md)
 
 ![In synthetic sample A, the mean score rises as coverage drops from three reads to one](docs/figures/fastq_synthetic/cycle-context.svg)
 
 In this synthetic example, only one read reaches the final positions in sample A. The higher average score at the end reflects a different set of contributing reads. [Read the figure with its denominators](docs/quality-visualization.md)
-
-[Run the public yeast example](#quick-start) · [Inspect the sample report](reports/fastq_public/report.md) · [Look up the metrics](docs/fastq-data-dictionary.md) · [Portfolio guide](https://github.com/TheThunda01/TheThunda01/blob/main/PROJECT_GUIDE.md)
 
 ## What it does
 
@@ -17,7 +23,7 @@ In this synthetic example, only one read reaches the final positions in sample A
 - Streams plain-text or gzip files, including wrapped sequence and quality lines.
 - Requires an explicit `phred33` declaration (quality characters encode the score plus 33) instead of guessing the quality encoding.
 - Checks headers, separators, DNA symbols, sequence/quality length agreement, and printable quality bounds.
-- Writes per-read metrics as JSON Lines (one structured text object per line) while retaining summary counters in memory.
+- Writes one JSON object per read by default. Use `--summary-only` to keep the tables and input fingerprints without the per-read file.
 - Produces per-sample and per-cycle quality summaries, exact read-length distributions, N/ambiguity counts, and raw-input SHA-256 fingerprints (identifiers calculated from exact file bytes).
 - Validates every sample before replacing reports, so a malformed later file does not replace an earlier valid report set.
 
@@ -98,9 +104,11 @@ The quick start above verifies the included input lock and writes this analysis 
 | Reads | 1,000 |
 | Read length | 51 symbols for every read |
 | Total symbols | 51,000 |
-| N symbols | 2 |
+| N symbols | 2 / 51,000 ≈ 0.000039 |
 | Mean Phred score, weighted by bases | 37.015059 |
-| Fraction of bases with Phred score ≥30 | 0.944373 |
+| Bases with Phred score ≥ 30 (Q30) | 48,163 / 51,000 ≈ 0.944373 |
+
+The [saved histogram](reports/fastq_public/report.json) gives the number of bases at each score. Add the counts for scores of 30 and above to recover the Q30 numerator. Both fractions use all 51,000 positions.
 
 These values describe only this small prefix. **They do not assess the complete run, measure observed sequencing errors, or establish a biological effect.** The tool uses the archive's organism label without verifying identity or contamination. The provenance guide credits the study publication; this project does not reproduce its differential-expression analysis.
 
@@ -108,7 +116,7 @@ These values describe only this small prefix. **They do not assess the complete 
 
 The toolkit does not trim or filter reads, identify adapters, inspect duplication or overrepresented sequences, calculate mapping quality, assess contamination, or infer function. There is no automatic pass/fail quality threshold. [FastQC, fastp, and MultiQC](docs/fastq-methods.md#relationship-to-established-tools) cover broader tasks and have their own methods and assumptions. This repository is an inspectable subset of QC calculations, not a replacement or a claimed reimplementation of those tools.
 
-Project code and synthetic fixtures use the MIT license. The public sequencing subset retains its [ENA/INSDC data-sharing terms](docs/public-data.md#reuse-and-attribution); it is not relicensed as project code. The initial implementation used AI assistance, as described in [CONTRIBUTING.md](CONTRIBUTING.md).
+Project code and synthetic fixtures use the MIT license. The public sequencing subset retains its [ENA/INSDC data-sharing terms](docs/public-data.md#reuse-and-attribution); it is not relicensed as project code. See the [contribution guidelines](CONTRIBUTING.md) for changes to the examples.
 
 The [practical-use guide](docs/practical-use.md) explains how to transfer and verify an input lock. A lock records the bytes chosen by the operator; it cannot authenticate their source or establish quality. Keep the public yeast prefix and synthetic paired fixtures distinct.
 

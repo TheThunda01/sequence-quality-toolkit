@@ -67,6 +67,23 @@ class FastqParserTests(unittest.TestCase):
         self.assertIsNone(fq.read_metrics(fq.FastqRecord("b", "NN", "II"))["gc_fraction"])
 
 
+class FastqReportTests(unittest.TestCase):
+    def test_small_n_counts_remain_visible_in_markdown(self):
+        sample = {
+            "sample_id": "example", "read_count": 1000, "base_weighted_mean_phred": 37.015059,
+            "q30_fraction": 0.944373,
+        }
+        for total, count, display in (
+            (51000, 2, "0.000039"),
+            (3000000, 1, "<0.000001"),
+            (51000, 0, "0.000000"),
+        ):
+            with self.subTest(total=total, count=count):
+                row = dict(sample, total_bases=total, n_bases=count, n_fraction=fq.fraction(count, total))
+                output = fq.report_markdown({"dataset_label": "example", "samples": [row]})
+                self.assertIn(f"| {total:,} | 37.015 | 0.944373 | {count} | {display} |", output)
+
+
 class FastqFileTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
@@ -157,6 +174,19 @@ class FastqFileTests(unittest.TestCase):
             self.assertEqual(fq.main(["--manifest",str(self.manifest),"--output-dir",str(output)]), 2)
         self.assertFalse(output.exists())
 
+    def test_failed_summary_does_not_remove_the_previous_detail(self):
+        output = self.root / "results"
+        fq.run(self.manifest, output, "first")
+        before = (output / fq.READ_METRICS).read_bytes()
+        # A directory blocking the last table must not cost the previous detail.
+        table = output / "length_distribution.csv"
+        table.unlink()
+        table.mkdir()
+        with self.assertRaises(OSError):
+            fq.run(self.manifest, output, "second", summary_only=True)
+        self.assertEqual((output / fq.READ_METRICS).read_bytes(), before)
+        self.assertEqual(json.loads((output / "report.json").read_text())["dataset_label"], "first")
+
     def test_output_cannot_overwrite_input(self):
         collision = self.root / "report.json"
         collision.write_bytes(self.data)
@@ -196,7 +226,13 @@ class PublicExampleTests(unittest.TestCase):
             self.assertEqual(summary, full)
             self.assertEqual(csvs, {path.name: path.read_bytes() for path in output.glob("*.csv")})
             self.assertFalse((output / "read_metrics.jsonl").exists())
-            self.assertNotIn("read_metrics.jsonl", (output / "report.md").read_text())
+            markdown = (output / "report.md").read_text()
+            self.assertNotIn("read_metrics.jsonl", markdown)
+            self.assertIn("Summary-only run", markdown)
+            self.assertIn("| 2 | 0.000039 |", markdown)
+            fq.run(root / "samples.csv", output, "public prefix", root / "input-lock.json")
+            self.assertIn("[Individual reads](read_metrics.jsonl)", (output / "report.md").read_text())
+            self.assertTrue((output / fq.READ_METRICS).is_file())
 
     def test_retrieval_script_rejects_changed_source(self):
         root = Path(__file__).resolve().parents[1]

@@ -281,15 +281,28 @@ def csv_safe_value(value: object) -> object:
 def report_markdown(report: dict) -> str:
     lines = ["# FASTQ quality summary", "", f"Dataset label supplied by the caller: {report['dataset_label']}", "",
              "All samples were explicitly declared Phred+33. No reads were changed or filtered.", "",
-             "| Sample | Reads | Bases | Mean Phred (base weighted) | Q30 fraction | N fraction |",
-             "| --- | ---: | ---: | ---: | ---: | ---: |"]
+             "| Sample | Reads | Bases | Mean Phred | Q30 fraction | N symbols | N fraction |",
+             "| --- | ---: | ---: | ---: | ---: | ---: | ---: |"]
     for sample in report["samples"]:
-        lines.append(f"| {sample['sample_id']} | {sample['read_count']} | {sample['total_bases']} | {sample['base_weighted_mean_phred']:.3f} | {sample['q30_fraction']:.4f} | {sample['n_fraction']:.4f} |")
-    read_output = ("Summary-only run. Sample-level values in " if report.get("summary_only")
-                   else "Read-level results are in `read_metrics.jsonl`; sample-level values in ")
-    lines.extend(["", "Q20 and Q30 are descriptive score thresholds, not validated acceptance rules. Quality scores are base-caller estimates; they do not measure alignment quality, contamination, organism identity, or biological function.", "",
-                  "Cycle summaries use only reads reaching that cycle. These outputs describe the provided files, not an entire experiment unless those files are complete and appropriately selected.", "",
-                  read_output + "`samples.csv`; per-cycle summaries in `cycles.csv`; exact length counts in `length_distribution.csv`. Input fingerprints and quality histograms are in `report.json`.", ""])
+        # A positive count can round to zero in the six-decimal summary.
+        n_fraction = f"{sample['n_fraction']:.6f}"
+        if sample["n_bases"] and not sample["n_fraction"]:
+            n_fraction = "<0.000001"
+        lines.append(
+            f"| {sample['sample_id']} | {sample['read_count']:,} | {sample['total_bases']:,} | "
+            f"{sample['base_weighted_mean_phred']:.3f} | {sample['q30_fraction']:.6f} | "
+            f"{sample['n_bases']:,} | {n_fraction} |"
+        )
+    links = ("[Sample totals](samples.csv) · [Cycles](cycles.csv) · "
+             "[Read lengths](length_distribution.csv) · [Quality histograms and input fingerprints](report.json)")
+    if report.get("summary_only"):
+        lines.extend(["", "Summary-only run. Individual read records were omitted."])
+    else:
+        links += " · [Individual reads](read_metrics.jsonl)"
+    lines.extend(["", "The mean Phred score weights each base equally. Both fractions use all bases in the sample. Q30 counts scores of 30 or higher. The N count includes only the symbol `N`.", "",
+                  "Quality scores are estimates from the base caller. A Q30 fraction alone cannot establish sample quality, organism identity or biological function.", "",
+                  "Each cycle includes only reads that reach that position. The summary describes the supplied files.", "",
+                  links, ""])
     return "\n".join(lines)
 
 
@@ -356,10 +369,17 @@ def run(manifest_path: Path, output_dir: Path, dataset_label: str, input_lock: P
         write_csv(staging / "length_distribution.csv", lengths)
         output_dir.mkdir(parents=True, exist_ok=True)
         names = SUMMARY_NAMES if summary_only else OUTPUT_NAMES
-        if summary_only:
-            (output_dir / READ_METRICS).unlink(missing_ok=True)
+        # Check every destination before publishing the first file. In a
+        # summary-only run the previous detail is retired only after all tables
+        # have been written successfully.
+        for name in OUTPUT_NAMES:
+            target = output_dir / name
+            if target.is_dir():
+                raise IsADirectoryError(f"Expected a report file at {target}")
         for name in names:
             os.replace(staging / name, output_dir / name)
+        if summary_only:
+            (output_dir / READ_METRICS).unlink(missing_ok=True)
     return report
 
 

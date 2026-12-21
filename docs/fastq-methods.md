@@ -26,7 +26,7 @@ The program hashes raw source bytes as it reads them into the parser/decompresso
 
 The program streams read-level JSON Lines to a temporary report directory. Memory grows with the longest read, distinct observed lengths, and per-cycle/per-sample summaries rather than with all read records. For large inputs, `--summary-only` skips the per-read calculations and JSON Lines output. Input validation, input-lock checks and aggregate statistics still cover every record.
 
-The program validates every input before replacing the named report files with temporary outputs. A file-system error during replacement could leave a partial report set, so check the exit status.
+The program validates every input and checks for directories blocking report files before replacing any outputs. A summary-only run removes an older detail file after writing the tables. A file-system error during replacement could leave a partial report set, so check the exit status.
 
 The quality-summary command treats sample files independently. The separate [paired-file validator](paired-fastq.md) checks positional identifiers and mate labels; neither command establishes whether files are lanes from one library or samples are biological replicates. There is no reference genome and no alignment/mapping-quality calculation. Base-quality summaries do not establish identity, contamination, adapter content, duplication, or function.
 
